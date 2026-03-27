@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JapaMaster Prestige v10.3</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+JP:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4834d4; --secondary: #686de0; --accent: #eb4d4b;
+            --dark: #130f40; --bg: #f5f6fa;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Outfit', sans-serif; background: var(--bg); margin: 0; overflow-x: hidden; touch-action: manipulation; }
+
+        nav {
+            width: 100%; background: var(--dark); padding: 12px; display: flex; 
+            overflow-x: auto; gap: 10px; position: sticky; top: 0; z-index: 1000;
+            scrollbar-width: none;
+        }
+        nav::-webkit-scrollbar { display: none; }
+        nav button {
+            background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.1);
+            padding: 10px 18px; border-radius: 50px; cursor: pointer; white-space: nowrap; font-weight: 600;
+        }
+        nav button.active { background: var(--primary); border-color: var(--primary); }
+
+        header {
+            width: 100%; padding: 40px 20px; text-align: center; 
+            background: linear-gradient(135deg, var(--dark), var(--primary));
+            color: white; border-bottom-left-radius: 50px; border-bottom-right-radius: 50px;
+        }
+
+        .main-container { width: 92%; max-width: 500px; margin: -30px auto 100px; }
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .active-page { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .glass-card { background: white; border-radius: 35px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 25px; }
+        
+        /* IMAGE BOX FIX */
+        .mnemonic-display {
+            font-size: 60px; margin-bottom: 10px; display: block;
+        }
+        .img-placeholder {
+            width: 100%; height: 150px; background: #eee; border-radius: 20px;
+            display: flex; align-items: center; justify-content: center; margin-bottom: 15px;
+        }
+
+        .canvas-area {
+            background: #ffffff; border-radius: 25px; border: 2px solid #eee;
+            margin: 20px 0; overflow: hidden; touch-action: none;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+        }
+        canvas { display: block; width: 100%; height: 300px; cursor: crosshair; }
+
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .btn { padding: 16px; border: none; border-radius: 20px; font-weight: 700; cursor: pointer; }
+        .btn-p { background: var(--primary); color: white; }
+        .btn-outline { background: #fff; color: var(--accent); border: 2px solid var(--accent); }
+
+        /* Vocab Styling */
+        .vocab-item { display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid #eee; }
+        .scroll-box { max-height: 400px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <button onclick="nav('home', this)" class="active">🏠 Home</button>
+    <button onclick="nav('learn', this)">✍️ Learn 46</button>
+    <button onclick="nav('vocab', this)">📚 Vocab 800</button>
+</nav>
+
+<header>
+    <h1 style="margin:0">JapaMaster <span style="color:var(--secondary)">v10.3</span></h1>
+    <p style="font-size:12px; opacity:0.8;">IMAGES & WRITING STABILIZED</p>
+</header>
+
+<div class="main-container">
+    
+    <div id="home" class="page active-page">
+        <div class="glass-card" style="text-align:center">
+            <h2>Welcome back! 🇯🇵</h2>
+            <p>දැන් ඔබට සියලුම අකුරු 46 රූපමය මතකයන් (Mnemonics) සමඟ ඉගෙන ගත හැක.</p>
+            <button class="btn btn-p" style="width:100%" onclick="nav('learn')">අකුරු පුහුණුව අරඹන්න</button>
+        </div>
+    </div>
+
+    <div id="learn" class="page">
+        <div class="glass-card" style="text-align:center">
+            <div style="display:flex; justify-content:space-between; font-weight:800; color:var(--primary)">
+                <span id="char-num">01 / 46</span>
+                <span id="char-si">A (අ)</span>
+            </div>
+
+            <div id="visual-mnemonic" class="mnemonic-display">🍎</div>
+            <div style="font-family:'Noto Sans JP'; font-size:80px; color:var(--dark); line-height:1;" id="char-jp">あ</div>
+            
+            <div class="canvas-area">
+                <canvas id="canvas"></canvas>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn btn-outline" onclick="clearCanvas()">Clear</button>
+                <button class="btn btn-p" onclick="nextChar()">Next Letter</button>
+            </div>
+            <p id="mnem-hint" style="margin-top:15px; font-size:14px; color:#666; font-style: italic;"></p>
+        </div>
+    </div>
+
+    <div id="vocab" class="page">
+        <div class="glass-card">
+            <h3>Vocabulary (800 Words)</h3>
+            <div class="scroll-box" id="vocab-list">
+                </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // FULL 46 HIRAGANA DATA WITH EMOJI IMAGES
+    const db = [
+        {j:'あ', s:'A (අ)', m:'Apple එකක් මැදින් කුරුසයක්.', i:'🍎'},
+        {j:'い', s:'I (ඉ)', m:'ඉරි කැබලි දෙකක් (Two lines).', i:'⏸️'},
+        {j:'う', s:'U (උ)', m:'බරක් උස්සන කෙනෙකුගේ කන (Ear).', i:'👂'},
+        {j:'え', s:'E (එ)', m:'අත්තක ඉන්න පක්ෂියෙක්.', i:'🐦'},
+        {j:'お', s:'O (ඔ)', m:'ගොල්ෆ් පිත්ත සහ බෝලය.', i:'⛳'},
+        {j:'か', s:'Ka (ක)', m:'කැපුමක් සහිත K අකුරක්.', i:'🔪'},
+        {j:'き', s:'Ki (කි)', m:'යතුරක හැඩය (Key).', i:'🔑'},
+        {j:'く', s:'Ku (කු)', m:'කුරුල්ලෙකුගේ හොටක් (Cuckoo).', i:'🐤'},
+        {j:'け', s:'Ke (කෙ)', m:'බියර් බැරලයක් (Keg).', i:'🛢️'},
+        {j:'こ', s:'Ko (කො)', m:'කාසියක කොටස් දෙකක්.', i:'🪙'},
+        {j:'さ', s:'Sa (ස)', m:'සමුරායි කඩුවක්.', i:'⚔️'},
+        {j:'し', s:'Shi (ෂි)', m:'බිලී කොක්කක් (Fish hook).', i:'🪝'},
+        {j:'す', s:'Su (සු)', m:'සීසෝ එකක්.', i:'⚖️'},
+        {j:'せ', s:'Se (සෙ)', m:'හිරු බැස යනවා (Sunset).', i:'🌅'},
+        {j:'そ', s:'So (සො)', m:'මහන මැෂිමක් (Sewing).', i:'🧵'},
+        {j:'た', s:'Ta (ත)', m:'Ta අකුර වැනි හැඩය.', i:'✝️'},
+        {j:'ち', s:'Chi (චි)', m:'චීස් කෑල්ලක්.', i:'🧀'},
+        {j:'つ', s:'Tsu (ත්සු)', m:'සුනාමි රල්ලක්.', i:'🌊'},
+        {j:'て', s:'Te (තෙ)', m:'ටෙලිෆෝන් වයර් එකක්.', i:'📞'},
+        {j:'と', s:'To (තො)', m:'කකුලේ ඇඟිල්ලක් (Toe).', i:'🦶'},
+        {j:'な', s:'Na (න)', m:'යාඥා කරන නන් වහන්සේ.', i:'🙏'},
+        {j:'නි', s:'Ni (නි)', m:'ඉඳිකටුවක් සහ නූලක් (Needle).', i:'🪡'},
+        {j:'ぬ', s:'Nu (නු)', m:'නුඩ්ල්ස් (Noodles).', i:'🍜'},
+        {j:'ね', s:'Ne (නෙ)', m:'නෙට් (Net) එකක්.', i:'🕸️'},
+        {j:'の', s:'No (නො)', m:'නොකළ යුතුයි (No!).', i:'🚫'},
+        {j:'は', s:'Ha (හ)', m:'හොකී පිත්තක්.', i:'🏒'},
+        {j:'ひ', s:'Hi (හි)', m:'හිනා පිරුණු මුහුණක්.', i:'😁'},
+        {j:'ふ', s:'Fu (ෆු)', m:'ෆුජි කන්ද (Mt. Fuji).', i:'🌋'},
+        {j:'へ', s:'He (හෙ)', m:'හෙල් එකක් (Hill).', i:'⛰️'},
+        {j:'ほ', s:'Ho (හො)', m:'හොට් (Hot) හවුස් එකක්.', i:'🏠'},
+        {j:'ま', s:'Ma (ම)', m:'මමා (Mama) ගේ මුහුණ.', i:'👩'},
+        {j:'み', s:'Mi (මි)', m:'වයස 21 (Me 21).', i:'🍷'},
+        {j:'む', s:'Mu (මු)', m:'මූ (Moo) ගවයෙක්.', i:'🐮'},
+        {j:'め', s:'Me (මෙ)', m:'ඇසක් (Eye).', i:'👁️'},
+        {j:'も', s:'Mo (මො)', m:'මෝ (More) මාළු බාන කොක්ක.', i:'🎣'},
+        {j:'や', s:'Ya (ය)', m:'යාත්‍රාවක්.', i:'⛵'},
+        {j:'ゆ', s:'Yu (යු)', m:'මාළුවෙක් වගේ.', i:'🐟'},
+        {j:'よ', s:'Yo (යො)', m:'යෝ-යෝ එකක්.', i:'🪀'},
+        {j:'ら', s:'Ra (ර)', m:'රාමිතියෙක් (Rabbit).', i:'🐰'},
+        {j:'り', s:'Ri (රි)', m:'රිවර් (River) එකක්.', i:'🌊'},
+        {j:'る', s:'Ru (රු)', m:'රූට් (Route) එකක්.', i:'🌀'},
+        {j:'れ', s:'Re (රෙ)', m:'රෙස්ට් (Rest) කරනවා.', i:'🛌'},
+        {j:'ろ', s:'Ro (රො)', m:'රෝඩ් (Road) එකක්.', i:'🛣️'},
+        {j:'わ', s:'Wa (ව)', m:'වොටර් (Water) රල්ලක්.', i:'⛲'},
+        {j:'を', s:'Wo (වො)', m:'වෝල් (Wall) එකක්.', i:'🧱'},
+        {j:'ん', s:'N (න්)', m:'අවසානය (End).', i:'🏁'}
+    ];
+
+    // VOCAB DATA (Example for 800 list)
+    const vocabData = [
+        {j: "Sensei", s: "ගුරුවරයා"}, {j: "Gakusei", s: "ශිෂ්‍යයා"},
+        {j: "Gakkou", s: "පාසල"}, {j: "Kazoku", s: "පවුල"},
+        {j: "Mizu", s: "වතුර"}, {j: "Hon", s: "පොත"},
+        {j: "Asagohan", s: "උදෑසන ආහාරය"}, {j: "Uchi", s: "නිවස"}
+        // ඔබට මෙහි වචන 800ක් දක්වා එක් කළ හැක
+    ];
+
+    let idx = 0;
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+
+    function resizeCanvas() {
+        const container = document.querySelector('.canvas-area');
+        canvas.width = container.offsetWidth;
+        canvas.height = 300; 
+    }
+
+    function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function startDraw(e) {
+        isDrawing = true;
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+        if (e.type === 'touchstart') e.preventDefault();
+    }
+
+    function draw(e) {
+        if (!isDrawing) return;
+        const pos = getPos(e);
+        ctx.lineWidth = 12;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#130f40';
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        if (e.type === 'touchmove') e.preventDefault();
+    }
+
+    function stopDraw() { isDrawing = false; }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', draw);
+    window.addEventListener('mouseup', stopDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    canvas.addEventListener('touchend', stopDraw);
+
+    function nav(id, btn) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+        document.getElementById(id).classList.add('active-page');
+        if(btn) {
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+        if(id === 'learn') setTimeout(resizeCanvas, 50);
+    }
+
+    function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+    function nextChar() {
+        idx = (idx + 1) % db.length;
+        render();
+    }
+
+    function render() {
+        const item = db[idx];
+        document.getElementById('char-jp').innerText = item.j;
+        document.getElementById('char-si').innerText = item.s;
+        document.getElementById('char-num').innerText = `${String(idx+1).padStart(2,'0')} / 46`;
+        document.getElementById('mnem-hint').innerText = "Mnemonic: " + item.m;
+        document.getElementById('visual-mnemonic').innerText = item.i; // Display Emoji Image
+        clearCanvas();
+    }
+
+    function loadVocab() {
+        const list = document.getElementById('vocab-list');
+        vocabData.forEach(v => {
+            list.innerHTML += `<div class="vocab-item"><b>${v.j}</b> <span>${v.s}</span></div>`;
+        });
+    }
+
+    window.onload = () => { resizeCanvas(); render(); loadVocab(); };
+</script>
+</body>
+</html>
